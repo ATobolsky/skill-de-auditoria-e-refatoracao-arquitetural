@@ -18,17 +18,21 @@ async function checkout(req, res, next) {
       return res.status(400).send("Bad Request");
     }
 
+    const existing = await userModel.findByEmail(email);
+    if (!existing && !password) {
+      return res.status(400).send("Bad Request");
+    }
+
     const course = await courseModel.findActiveById(courseId);
     if (!course) {
       return res.status(404).send("Curso não encontrado");
     }
 
-    let user = await userModel.findByEmail(email);
     let userId;
-    if (!user) {
-      userId = await userModel.create(name, email, password || "123456");
+    if (!existing) {
+      userId = await userModel.create(name, email, password);
     } else {
-      userId = user.id;
+      userId = existing.id;
     }
 
     const status = processPayment(cardNumber);

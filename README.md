@@ -104,6 +104,7 @@ A Fase 1 não assume Flask nem Express: detecta manifesto e entry point. O MVC a
 
 - O projeto 3 já tinha pastas de camada, mas as rotas concentravam regra. A skill trata “parcialmente organizado” como MVC incompleto, não como pronto.
 - Contratos HTTP precisavam continuar iguais (paths, status, campos de produto). Segurança mudou só o que vazava (senha, `SECRET_KEY`, SQL admin).
+- Na revisão, dois findings do próprio relatório ainda estavam no código: senha padrão `"123456"` no checkout e conexão global no `database.py`. O playbook ganhou T-15 (senha obrigatória no cadastro) e o T-09 passou a mostrar a conexão por request. A Fase 3 agora confere cada CRITICAL e HIGH do relatório antes de encerrar. A skill foi executada de novo depois desse ajuste.
 - `/admin/query` e `/admin/reset-db` saíram porque não eram contrato de produto. `GET /api/admin/financial-report` permaneceu: está em `api.http`.
 
 ---
@@ -182,6 +183,8 @@ src/middlewares/error_handler.py
 - Mantidos endpoints de produto, inclusive `GET /api/admin/financial-report` e `DELETE /api/users/:id`.
 - Queries parametrizadas / ORM.
 - Senhas com hash (`werkzeug` / `scrypt`). Respostas sem senha/hash.
+- Checkout do LMS exige `pwd` para criar usuário novo. Sem senha, responde 400 e não usa `"123456"`.
+- `code-smells-project` abre uma conexão SQLite por request e fecha no teardown. Não há mais conexão global com `check_same_thread=False`.
 - `/health` do e-commerce não devolve mais `SECRET_KEY`.
 - Login do task manager emite token assinado com `SECRET_KEY` de ambiente, mantendo o campo `token`.
 

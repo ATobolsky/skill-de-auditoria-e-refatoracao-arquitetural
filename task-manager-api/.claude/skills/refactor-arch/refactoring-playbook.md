@@ -176,16 +176,48 @@ function errorHandler(err, req, res, next) {
 
 ---
 
-## T-09 — Encapsular conexão (fim do global mutável)
+## T-09 — Conexão por requisição (fim do global mutável)
 
 **Antes:**
 ```python
 db_connection = None
+
 def get_db():
     global db_connection
+    if db_connection is None:
+        db_connection = sqlite3.connect(path, check_same_thread=False)
+    return db_connection
 ```
 
-**Depois:** factory no model/database que lê o path do config e inicializa schema uma vez no composition root. Evitar `check_same_thread=False` sem necessidade; preferir conexão por contexto quando o driver exigir.
+**Depois:** uma conexão por request, guardada em `flask.g` e fechada no teardown. `check_same_thread=False` sai porque a conexão não é compartilhada entre threads. O schema continua sendo criado uma vez no composition root, com conexão própria que é fechada em seguida.
+
+```python
+from flask import g, has_app_context
+
+def connect():
+    conn = sqlite3.connect(Settings.DATABASE_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+def get_db():
+    if has_app_context():
+        if "db" not in g:
+            g.db = connect()
+        return g.db
+    return connect()
+
+def close_db(_exc=None):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+# composition root
+init_db()  # abre, cria schema, fecha
+app.teardown_appcontext(close_db)
+```
+
+Node: não deixe um único `sqlite3.Database` global se o finding apontar estado compartilhado; encapsule a conexão no model e feche o que abrir fora do ciclo da request.
 
 ---
 
@@ -239,6 +271,31 @@ Checkout/pedido: validar estoque, inserir cabeçalho, itens e baixa de estoque n
 ```python
 DISCOUNT_TIERS = ((10000, 0.10), (5000, 0.05), (1000, 0.02))
 ```
+
+---
+
+## T-15 — Exigir senha no cadastro
+
+**Antes:**
+```javascript
+if (!user) {
+  userId = await userModel.create(name, email, password || "123456");
+}
+```
+
+**Depois:** se o e-mail ainda não existe, `pwd` é obrigatório. Sem senha, responda 400 e não crie a conta. Não use senha padrão.
+
+```javascript
+const existing = await userModel.findByEmail(email);
+if (!existing && !password) {
+  return res.status(400).send("Bad Request");
+}
+const userId = existing
+  ? existing.id
+  : await userModel.create(name, email, password);
+```
+
+O mesmo vale para cadastro Python: `senha` vazia responde 400 e não grava usuário.
 
 ---
 

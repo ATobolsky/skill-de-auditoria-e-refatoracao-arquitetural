@@ -53,7 +53,7 @@ Distribuição mínima: CRITICAL, HIGH, MEDIUM e LOW. Inclui APIs deprecated.
 - **Severidade:** HIGH
 - **Sinais:** `db_connection = None` + `global`; `globalCache = {}`; conexão única `check_same_thread=False` compartilhada.
 - **Impacto:** corrida, vazamento entre requests, testes não determinísticos.
-- **Correção:** conexão por app/request ou pool encapsulado no model/config.
+- **Correção:** conexão por request (`flask.g` + teardown), sem `check_same_thread=False`. Schema criado uma vez no composition root, com conexão própria fechada em seguida.
 
 ## AP-08 — Acoplamento sem injeção / dependência concreta espalhada
 

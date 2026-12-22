@@ -79,11 +79,16 @@ Só execute após confirmação explícita.
 7. Endpoints administrativos inseguros (`/admin/query`, reset de banco sem autenticação) **não** fazem parte do contrato de produto: remova-os e documente a decisão. Mantenha endpoints de produto documentados.
 8. Não exponha senhas, hashes, `SECRET_KEY` ou números de cartão em respostas ou logs.
 9. Adapte a estrutura ao projeto: um monólito exige reorganização completa; um projeto já parcialmente em camadas exige completar MVC (controllers, config, error handler) sem quebrar rotas.
-10. Valide:
+10. Antes de concluir, releia o relatório da Fase 2 e confira **cada** finding CRITICAL e HIGH no código refatorado:
+    - abra o arquivo citado e confirme que o sinal do finding sumiu;
+    - se o finding era senha padrão no cadastro, confirme que a senha passou a ser obrigatória e que não existe fallback (`password || "123456"` ou equivalente);
+    - se o finding era conexão global com `check_same_thread=False`, confirme que cada request abre e fecha a própria conexão;
+    - se qualquer CRITICAL ou HIGH ainda estiver no código, corrija e confira de novo. Não imprima PHASE 3 COMPLETE enquanto restar um deles.
+11. Valide:
     - a aplicação sobe sem erro;
     - os endpoints originais de produto respondem;
-    - não restam os anti-patterns CRITICAL/HIGH corrigidos.
-11. Imprima:
+    - nenhum CRITICAL ou HIGH do relatório permanece.
+12. Imprima:
 
 ```
 ================================

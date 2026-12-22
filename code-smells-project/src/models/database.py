@@ -1,12 +1,9 @@
 import sqlite3
-from threading import Lock
 
+from flask import g, has_app_context
 from werkzeug.security import generate_password_hash
 
 from src.config.settings import Settings
-
-_connection = None
-_lock = Lock()
 
 SEED_PRODUTOS = [
     ("Notebook Gamer", "Notebook potente para jogos", 5999.99, 10, "informatica"),
@@ -28,21 +25,29 @@ SEED_USUARIOS = [
 ]
 
 
+def connect():
+    conn = sqlite3.connect(Settings.DATABASE_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
 def get_db():
-    global _connection
-    if _connection is None:
-        with _lock:
-            if _connection is None:
-                _connection = sqlite3.connect(
-                    Settings.DATABASE_PATH, check_same_thread=False
-                )
-                _connection.row_factory = sqlite3.Row
-                _connection.execute("PRAGMA foreign_keys = ON")
-    return _connection
+    if has_app_context():
+        if "db" not in g:
+            g.db = connect()
+        return g.db
+    return connect()
+
+
+def close_db(_exc=None):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
 
 
 def init_db():
-    db = get_db()
+    db = connect()
     cursor = db.cursor()
     cursor.execute(
         """
@@ -109,3 +114,4 @@ def init_db():
             usuarios,
         )
         db.commit()
+    db.close()
